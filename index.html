@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Stempeluhr</title>
+<meta name="theme-color" content="#ffd23f"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: fröhlich, aber aufgeräumt – ein Werkzeug, das man gern jeden Tag benutzt
+   IDEA: jede Ansicht ist ein Comic-Panel, jeder Stempel ein „ZACK!“
+   PICTURE: das Zifferblatt im Schichtfarben-Panel mit Rasterpunkten, Stempel als Comic-Burst
+   COLOUR and TYPE: weiß + schwarze Konturen; Früh Gelb, Spät Blau, Urlaub Türkis, offen Pink; Bangers + Comic Neue
+   LAYOUT: eine Spalte, Panels mit harten Schatten, Navigation unten, Blätter für Formulare */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15151c);--paper:light-dark(#fff,#22222c);--soft:light-dark(#f3f3f0,#2c2c38);--ink:light-dark(#141414,#f4f4f4);--mut:light-dark(#55565e,#a9abb8);--ol:light-dark(#141414,#e9e9ee);--sh:light-dark(#141414,#000);
+--fr:#ffd23f;--sp:#5b6cff;--ur:#2ec4b6;--kr:#ff5a5f;--pe:#ff8fd0;--ok:#3ecf6e;--fz:#9aa3b5;--tz:#ff9f43;--ho:light-dark(#d9d9de,#454555)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Comic Neue","Comic Sans MS",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+main{max-width:640px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 14px 0;display:grid;gap:18px}
+h1,h2,h3,.big{font-family:Bangers,Impact,sans-serif;font-weight:400;letter-spacing:.03em;line-height:1.05;margin:0}
+h1{font-size:34px}h2{font-size:24px;margin-bottom:10px}
+b,strong{font-weight:700}
+.muted{color:var(--mut);font-size:15px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px dashed var(--sp);outline-offset:3px}
+.note{background:var(--fr);color:#141414;border-bottom:3px solid #141414;padding:8px 14px;font-weight:700;font-size:15px}.note:empty{display:none}
+.panel{background:var(--paper);border:3px solid var(--ol);border-radius:16px;box-shadow:5px 5px 0 var(--sh);padding:16px}
+.dots{background-image:radial-gradient(rgba(0,0,0,.14) 1.3px,transparent 1.6px);background-size:11px 11px}
+.btn{min-height:48px;border:3px solid var(--ol);border-radius:12px;background:var(--paper);box-shadow:3px 3px 0 var(--sh);padding:0 16px;font-weight:700;transition:transform .06s}
+.btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--sh)}
+.btn.y{background:var(--fr);color:#141414}.btn.p{background:var(--pe);color:#141414}.btn.g{background:var(--ok);color:#141414}.btn.r{background:var(--kr);color:#141414}
+.btn:disabled{opacity:.4;box-shadow:none}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+/* Heute */
+.hero{--c:var(--soft);--on:var(--ink);background-color:var(--c);color:var(--on)}
+.s-frueh{--c:var(--fr);--on:#141414}.s-spaet{--c:var(--sp);--on:#fff}.s-urlaub{--c:var(--ur);--on:#141414}.s-krank{--c:var(--kr);--on:#141414}
+.top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start}
+.tag{background:var(--paper);color:var(--ink);border:2.5px solid var(--ol);border-radius:99px;padding:3px 12px;font-weight:700;font-size:14px;white-space:nowrap}
+.dial{position:relative;width:min(240px,66vw);aspect-ratio:1;margin:14px auto}
+.dial svg{position:absolute;inset:0;width:100%;height:100%}
+.dial .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#141414}
+.dial .big{font-size:clamp(52px,15vw,68px)}
+.dial small{font-weight:700;font-size:14px}
+.stamp{width:100%;min-height:66px;font:400 32px Bangers,Impact,sans-serif;letter-spacing:.05em;background:#141414;color:#fff;border-color:#141414;box-shadow:4px 4px 0 rgba(0,0,0,.35)}
+:root[data-theme=dark] .s-spaet .stamp,.s-spaet .stamp{background:#fff;color:#141414;border-color:#141414}
+.acts{display:grid;gap:10px}
+.acts .btn:not(.stamp){background:transparent;color:var(--on);border-color:currentColor;box-shadow:none}
+.alert{background:var(--pe);color:#141414;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.alert .btn{background:#fff;color:#141414;border-color:#141414}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.stats .big{font-size:30px;display:block;white-space:nowrap}
+.stats span{font-size:13px;color:var(--mut);font-weight:700}
+.pos{color:light-dark(#11803d,#5ee08e)}.neg{color:light-dark(#d11b21,#ff7b7f)}
+.ev{list-style:none;margin:0;padding:0}
+.ev li{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:2px dashed var(--soft)}
+.ev .et{flex:1;font-weight:700}.ev .empty{color:var(--mut)}
+.et::before{content:"";display:inline-block;width:12px;height:12px;border:2px solid var(--ol);border-radius:50%;margin-right:8px;vertical-align:-1px;background:var(--fz)}
+.t-in::before{background:var(--ok)}.t-out::before{background:var(--kr)}.t-ps::before,.t-pe::before{background:var(--fr)}
+input,select,textarea{min-height:46px;font-size:16px;border:2.5px solid var(--ol);border-radius:10px;background:var(--paper);padding:6px 10px;width:100%}
+.ev input{width:auto}
+.x{width:44px;height:44px;border:2.5px solid var(--ol);border-radius:10px;background:var(--paper);font-size:22px;font-weight:700;flex:none}
+.add{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px;margin-top:12px}
+.week .r{display:grid;grid-template-columns:70px minmax(0,1fr) 48px;gap:10px;align-items:center;padding:4px 0;font-weight:700;font-size:15px}
+.bar{height:16px;border:2.5px solid var(--ol);border-radius:8px;overflow:hidden;background:var(--paper)}.bar i{display:block;height:100%}
+.week .r>span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+/* Anträge */
+.badge{display:inline-block;border:2.5px solid #141414;border-radius:8px;padding:1px 8px;font-weight:700;font-size:13px;color:#141414;white-space:nowrap}
+.b-offen{background:var(--pe)}.b-beantragt{background:var(--fr)}.b-genehmigt{background:var(--ok)}.b-abgelehnt{background:var(--kr)}
+.req{display:grid;gap:10px}
+.req .hd{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.req .btns{display:flex;gap:8px;flex-wrap:wrap}.req .btns .btn{flex:1}
+.list{display:grid;gap:14px}
+/* Kalender */
+.nav2{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.nav2 .x{font-size:20px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;font-weight:700;margin:12px 0}
+.legend b{display:inline-block;width:14px;height:14px;border:2px solid var(--ol);border-radius:4px;margin-right:5px;vertical-align:-2px}
+.months{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px}
+.mon h3{font-size:20px;margin-bottom:4px}
+.g,.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.wk{font-size:11px;color:var(--mut);text-align:center;font-weight:700}
+.g button{aspect-ratio:1;border:0;border-radius:6px;background:transparent;font-size:12px;font-weight:700;padding:0;position:relative;font-variant-numeric:tabular-nums}
+.g .fr{background:color-mix(in srgb,var(--fr) 45%,transparent)}.g .sp{background:color-mix(in srgb,var(--sp) 35%,transparent)}
+.g .u{background:var(--ur);color:#141414}.g .t{background:var(--tz);color:#141414}
+.g .kl{background-image:repeating-linear-gradient(135deg,transparent 0 3px,light-dark(rgba(20,20,20,.55),rgba(255,255,255,.6)) 3px 5px)}
+.g .cx{outline:3px solid var(--kr)!important;outline-offset:-2px;color:#141414}.g .k{background:var(--kr);color:#141414}.g .z{background:var(--fz);color:#141414}.g .h{background:var(--ho)}
+.g .we{color:var(--mut)}.g .td{outline:2.5px solid var(--ol);outline-offset:-1px}
+.g .ev::after{content:"";position:absolute;left:50%;bottom:2px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:currentColor}
+.g .mo::before{content:"";position:absolute;right:1px;top:1px;width:7px;height:7px;border-radius:50%;background:var(--pe);border:1.5px solid #141414}
+/* Tabelle */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 5px;border-bottom:2px dashed var(--soft);text-align:left;white-space:nowrap}
+th{font-size:13px;color:var(--mut)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr{cursor:pointer}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:2px dashed var(--soft)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-weight:700}.stack td:empty{display:none}}
+/* Formulare */
+.f{display:grid;gap:14px}
+.f label{display:grid;gap:4px;font-weight:700;font-size:15px}
+.f .chk{display:flex;align-items:center;gap:10px}.f .chk input{width:24px;min-height:24px;flex:none}
+code{overflow-wrap:anywhere;font-size:14px}
+.copy{display:flex;gap:8px;align-items:center;margin:6px 0 12px}.copy code{flex:1;background:var(--soft);padding:8px 10px;border-radius:8px}
+ol{padding-left:20px;margin:6px 0}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.seg .on{background:var(--fr);color:#141414}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:20}.ov.on{display:block}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:90vh;overflow:auto;background:var(--bg);border-top:3px solid var(--ol);border-radius:22px 22px 0 0;padding:18px 16px calc(26px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+.sheet .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+/* Bestätigung */
+.receipt{position:relative;overflow:hidden}
+.rstamp{display:inline-block;font:400 36px Bangers,Impact,sans-serif;letter-spacing:.06em;border:5px solid currentColor;border-radius:10px;padding:4px 14px;transform:rotate(-8deg);margin:6px 0 14px}
+.rs-beantragt{color:light-dark(#b88700,#ffd23f)}.rs-genehmigt{color:light-dark(#11803d,#5ee08e)}.rs-abgelehnt{color:light-dark(#d11b21,#ff7b7f)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:16px}.kv dt{color:var(--mut);font-weight:700}.kv dd{margin:0}
+/* Navigation, Sprechblase, Burst */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--paper);border-top:3px solid var(--ol);padding:6px 4px env(safe-area-inset-bottom);z-index:10}
+nav.tabs a{display:grid;justify-items:center;gap:1px;padding:5px 0;font-size:12px;color:var(--ink);text-decoration:none;font-weight:700;border-radius:12px;position:relative}
+nav.tabs a.on{background:var(--fr);color:#141414}
+nav.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs em{position:absolute;top:0;right:18%;background:var(--pe);color:#141414;border:2px solid #141414;border-radius:99px;font-style:normal;font-size:11px;min-width:20px;padding:0 4px;text-align:center}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));background:#fff;color:#141414;border:3px solid #141414;border-radius:18px;padding:10px 16px;display:none;gap:14px;align-items:center;z-index:30;max-width:92vw;font-weight:700;box-shadow:4px 4px 0 #141414}
+.toast::after{content:"";position:absolute;left:28px;bottom:-14px;border:7px solid transparent;border-top:9px solid #141414}
+.toast.on{display:flex}.toast button{border:0;background:var(--fr);border-radius:8px;min-height:36px;padding:0 10px;font-weight:700;color:#141414}
+.burst{position:fixed;inset:0;display:none;place-items:center;z-index:40;pointer-events:none}
+.burst.on{display:grid}.burst svg{width:min(300px,80vw);animation:pop .9s ease-out forwards}
+@keyframes pop{0%{transform:scale(.2) rotate(-20deg);opacity:0}25%{transform:scale(1.1) rotate(4deg);opacity:1}70%{transform:scale(1) rotate(0);opacity:1}100%{transform:scale(1.05);opacity:0}}
+@media(prefers-reduced-motion:reduce){.burst svg{animation:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<div class="note" id="note"></div>
+<main id="app"><div class="panel"><p>Lade Stempeluhr …</p></div></main>
+<nav class="tabs" id="tabs">
+<a href="#heute" data-v="heute"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Heute</a>
+<a href="#kalender" data-v="kalender"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Kalender</a>
+<a href="#antraege" data-v="antraege"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12l2 2 4-4"/></svg>Anträge<em id="badge" hidden></em></a>
+<a href="#auswertung" data-v="auswertung"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Auswertung</a>
+<a href="#einstellungen" data-v="einstellungen"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Optionen</a>
+</nav>
+<div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Rückgängig</button></div>
+<div class="burst" id="burst"></div>
+<script>
+{
+const APP_URL='https://hornsn.github.io/Stempeluhr/';
+const LS='stempeluhr-v1';
+const DEF={wochenstd:37.5,frueh:{von:'06:00',bis:'14:00'},spaet:{von:'14:00',bis:'22:00'},pause:30,anker:'2026-11-30',ankerSchicht:'frueh',bl:'',urlaub:30,tzug:8,kollege:'Kollege',uebertrag:0,start:'2026-12-01',autoPause:true,tol:1,chef:''};
+const SH={frueh:'Frühschicht',spaet:'Spätschicht'};
+const TY={in:'Kommen',out:'Gehen',ps:'Pause Start',pe:'Pause Ende'};
+const TYP={'':'Arbeit',urlaub:'Urlaub',tzug:'T-Zug',krank:'Krank',fza:'Freizeitausgleich'};
+const KN=()=>S.kollege||'Kollege';
+const absent=k=>{const w=parse(k).getDay();return w>0&&w<6&&!hol(k)};
+const clash=k=>!!day(k).kol&&['urlaub','tzug'].includes(day(k).typ);
+const ST={offen:'Formular fehlt',beantragt:'Wartet auf Genehmigung',genehmigt:'Genehmigt',abgelehnt:'Abgelehnt'};
+const GR=['Auftrag fertigstellen','Vertretung / Personalausfall','Störung / Notfall','Schichtübergabe','Sonstiges'];
+const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'],WDL=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const BL={'':'Nur bundesweite Feiertage',BW:'Baden-Württemberg',BY:'Bayern',BE:'Berlin',BB:'Brandenburg',HB:'Bremen',HH:'Hamburg',HE:'Hessen',MV:'Mecklenburg-Vorpommern',NI:'Niedersachsen',NW:'Nordrhein-Westfalen',RP:'Rheinland-Pfalz',SL:'Saarland',SN:'Sachsen',ST:'Sachsen-Anhalt',SH:'Schleswig-Holstein',TH:'Thüringen'};
+let S=structuredClone(DEF),M={},col=null,ready=false,pending=null,view='heute',sel=null,sheetMode=null,calY=new Date().getFullYear(),aM=new Date(),undoFn=null,tt=null,saveT=null;
+const $=id=>document.getElementById(id),app=$('app');
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const mkey=k=>'m-'+k.slice(0,7);
+const today=()=>key(new Date());
+const day=k=>(M[mkey(k)]||{})[k]||{};
+const hm=ts=>{const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const dur=(m,sign)=>{const s=m<0?'−':(sign&&m>0?'+':'');m=Math.abs(Math.round(m));return s+Math.floor(m/60)+':'+pad(m%60)};
+const pn=m=>Math.round(m)>0?'pos':Math.round(m)<0?'neg':'';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tsOf=(k,t)=>{const d=parse(k),[h,m]=t.split(':').map(Number);d.setHours(h,m,0,0);return d.getTime()};
+const fmtD=k=>{const d=parse(k);return WDL[d.getDay()]+', '+d.getDate()+'. '+MON[d.getMonth()]};
+const fmtS=k=>{const d=parse(k);return WD[d.getDay()]+' '+d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear()};
+const fmtTs=ts=>{const d=new Date(ts);return d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear()+', '+hm(ts)+' Uhr'};
+const toHM=m=>pad(Math.floor(m/60))+':'+pad(Math.round(m%60));
+const fromHM=s=>{if(!s)return NaN;const[h,m]=s.split(':').map(Number);return h*60+m};
+const uid=()=>Math.random().toString(36).slice(2,10);
+const mondayOf=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const days=(from,to)=>{const r=[];for(let d=parse(from);key(d)<=to;d.setDate(d.getDate()+1))r.push(key(d));return r};
+
+const HC={};
+function hols(y){const ck=y+'|'+S.bl;if(HC[ck])return HC[ck];
+ const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),kk=c%4,l=(32+2*e+2*i-h-kk)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;
+ const E=new Date(y,mo-1,da),o=n=>{const x=new Date(E);x.setDate(x.getDate()+n);return key(x)},f2=(mm,dd)=>y+'-'+pad(mm)+'-'+pad(dd),bl=S.bl,inn=s=>!!bl&&s.split(' ').includes(bl);
+ const r={[f2(1,1)]:'Neujahr',[o(-2)]:'Karfreitag',[o(1)]:'Ostermontag',[f2(5,1)]:'Tag der Arbeit',[o(39)]:'Christi Himmelfahrt',[o(50)]:'Pfingstmontag',[f2(10,3)]:'Tag der Deutschen Einheit',[f2(12,25)]:'1. Weihnachtstag',[f2(12,26)]:'2. Weihnachtstag'};
+ if(inn('BW BY ST'))r[f2(1,6)]='Heilige Drei Könige';
+ if(inn('BE MV'))r[f2(3,8)]='Internationaler Frauentag';
+ if(inn('BW BY HE NW RP SL'))r[o(60)]='Fronleichnam';
+ if(inn('SL'))r[f2(8,15)]='Mariä Himmelfahrt';
+ if(inn('TH'))r[f2(9,20)]='Weltkindertag';
+ if(inn('BB HB HH MV NI SN ST SH TH'))r[f2(10,31)]='Reformationstag';
+ if(inn('BW BY NW RP SL'))r[f2(11,1)]='Allerheiligen';
+ if(inn('SN')){const x=new Date(y,10,22);while(x.getDay()!=3)x.setDate(x.getDate()-1);r[key(x)]='Buß- und Bettag'}
+ return HC[ck]=r}
+const hol=k=>hols(+k.slice(0,4))[k];
+
+function autoShift(k){const d=parse(k),wd=d.getDay();if(wd==0||wd==6)return null;const w=Math.round((mondayOf(d)-mondayOf(parse(S.anker)))/6048e5);return (Math.abs(w)%2==0)===(S.ankerSchicht=='frueh')?'frueh':'spaet'}
+function shiftOf(k){const s=day(k).schicht;if(s==='frei')return null;return s||autoShift(k)}
+function soll(k){const wd=parse(k).getDay();if(wd==0||wd==6||hol(k)||day(k).schicht==='frei')return 0;return (+S.wochenstd||0)/5*60}
+function credit(k){const t=day(k).typ;return t==='urlaub'||t==='tzug'||t==='krank'?soll(k):0}
+
+function calc(k){
+ const ev=(day(k).ev||[]).slice().sort((a,b)=>a.ts-b.ts),now=Date.now();
+ let work=0,pause=0,inT=null,pT=null,first=null,last=null;
+ for(const e of ev){
+  if(e.t=='in'){if(inT==null){inT=e.ts;if(first==null)first=e.ts}}
+  else if(e.t=='out'){if(inT!=null){work+=e.ts-inT;if(pT!=null){pause+=e.ts-pT;pT=null}inT=null}last=e.ts}
+  else if(e.t=='ps'){if(inT!=null&&pT==null)pT=e.ts}
+  else if(e.t=='pe'){if(pT!=null){pause+=e.ts-pT;pT=null}}}
+ const open=inT!=null;
+ if(open&&k==today()){work+=Math.max(0,now-inT);if(pT!=null)pause+=Math.max(0,now-pT)}
+ work/=6e4;pause/=6e4;
+ let a=0;const n0=work-pause,p1=Math.max(30,+S.pause||30);
+ if(S.autoPause){if(n0>360)a=Math.min(Math.max(0,p1-pause),n0-360);if(n0-a>540)a+=Math.min(Math.max(0,45-pause-a),n0-a-540)}
+ return {ev,work,pause:pause+a,auto:a,net:work-pause-a,open,paused:open&&pT!=null,inAt:inT,pAt:pT,first,last}}
+const raw=k=>calc(k).net+credit(k)-soll(k);
+function done(k){const c=calc(k),t=today();return k<t||(k==t&&!c.open&&c.ev.length>0)}
+/* Mehrarbeit: zählt erst nach Genehmigung */
+function mehrMin(k){if(day(k).typ||!done(k))return 0;const r=raw(k);return r>(+S.tol||0)?Math.round(r):0}
+function mStat(k){if(!mehrMin(k))return null;return (day(k).mehr||{}).status||'offen'}
+function booked(k){const r=raw(k);if(r<=0)return r;if(mStat(k)=='genehmigt'){const g=day(k).mehr.gmin;return Math.min(r,g==null?r:g)}return 0}
+function range(){return days(S.start,today())}
+function konto(){let s=(+S.uebertrag||0)*60;const t=today();for(const k of range()){if(k==t&&!done(k)&&!day(k).typ)continue;s+=booked(k)}return s}
+function reqs(){return range().filter(k=>mehrMin(k)>0).reverse()}
+function wartet(){return reqs().filter(k=>['offen','beantragt'].includes(mStat(k))).reduce((s,k)=>s+mehrMin(k),0)}
+function urlaubJahr(y){let gen=0,gep=0,tz=0,kol=0,ov=[];const t=today();for(const k of days(y+'-01-01',y+'-12-31')){const d=day(k);if(d.typ==='urlaub'&&soll(k)>0){k<=t?gen++:gep++}if(d.typ==='tzug'&&soll(k)>0)tz++;if(d.kol)kol++;if(clash(k))ov.push(k)}return{gen,gep,rest:(+S.urlaub||0)-gen-gep,tz,tzrest:(+S.tzug||0)-tz,kol,ov}}
+
+/* Speichern */
+const q={};
+function save(id,data){try{const st=JSON.parse(localStorage.getItem(LS)||'{}');st[id]=data;localStorage.setItem(LS,JSON.stringify(st))}catch(e){toast('Speichern fehlgeschlagen')}}
+function loadAll(){let st={};try{st=JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){}const nm={};for(const[id,v]of Object.entries(st)){if(id=='settings'){S=Object.assign(structuredClone(DEF),v);S.frueh=Object.assign({},DEF.frueh,S.frueh);S.spaet=Object.assign({},DEF.spaet,S.spaet)}else if(id.startsWith('m-'))nm[id]=v.d||{}}M=nm}
+function mutDays(keys,fn){const touched=new Set();for(const k of keys){const mk=mkey(k);const m=M[mk]=structuredClone(M[mk]||{});const d=m[k]||{};fn(d,k);if(!(d.ev&&d.ev.length)&&!d.typ&&!d.schicht&&!d.notiz&&!d.mehr&&!d.kol)delete m[k];else m[k]=d;touched.add(mk)}for(const mk of touched)save(mk,{d:M[mk]});render()}
+const mutDay=(k,fn)=>mutDays([k],fn);
+function saveSettings(){clearTimeout(saveT);saveT=setTimeout(()=>save('settings',structuredClone(S)),500)}
+
+/* Stempeln */
+function boom(word,color){const pts=[];for(let i=0;i<28;i++){const r=i%2?92:140,a=i/28*Math.PI*2;pts.push((150+Math.cos(a)*r).toFixed(1)+','+(150+Math.sin(a)*r).toFixed(1))}
+ $('burst').innerHTML=`<svg viewBox="0 0 300 300" aria-hidden="true"><polygon points="${pts.join(' ')}" fill="${color}" stroke="#141414" stroke-width="7" stroke-linejoin="round"/><text x="150" y="168" text-anchor="middle" font-family="Bangers,Impact" font-size="${word.length>8?44:58}" fill="#141414" transform="rotate(-6 150 150)">${word}</text></svg>`;
+ const b=$('burst');b.classList.remove('on');void b.offsetWidth;b.classList.add('on');setTimeout(()=>b.classList.remove('on'),950)}
+function stamp(kind,fromTag){
+ const k=today(),c=calc(k),now=Date.now(),lastE=c.ev[c.ev.length-1];
+ if(fromTag&&lastE&&now-lastE.ts<60000){toast('Gerade erst gestempelt – ignoriert');return}
+ let add;
+ if(kind=='stempeln')add=!c.open?['in']:c.paused?['pe','out']:['out'];
+ else{if(!c.open){toast('Du bist nicht eingestempelt');return}add=[c.paused?'pe':'ps']}
+ const prev=structuredClone(day(k)),lt=add[add.length-1];
+ mutDay(k,d=>{d.ev=(d.ev||[]).concat(add.map(t=>({id:uid(),t,ts:now})))});
+ boom(({in:'ZACK! DA!',out:'FEIERABEND!',ps:'PAUSE!',pe:'WEITER!'})[lt],({in:'#3ecf6e',out:'#ffd23f',ps:'#ff8fd0',pe:'#2ec4b6'})[lt]);
+ toast(TY[lt]+' um '+hm(now),()=>mutDay(k,d=>{Object.keys(d).forEach(x=>delete d[x]);Object.assign(d,prev)}));
+ if(lt=='out'&&mStat(k)=='offen')setTimeout(()=>openSheet('mehr',k),900)}
+function runPending(){if(!pending||!ready)return;const a=pending;pending=null;stamp(a,true)}
+function toast(msg,undo){$('tmsg').textContent=msg;undoFn=undo||null;$('tundo').style.display=undo?'':'none';$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),undo?7000:3500)}
+function note(t){$('note').textContent=t||''}
+function openSheet(mode,k){sheetMode=mode;sel=k;renderSheet(true)}
+function closeSheet(){sheetMode=null;renderSheet();render()}
+
+/* Ansichten */
+function evEditor(k){const c=calc(k),sug=k==today()?hm(Date.now()):'';
+ return `<ul class="ev">${c.ev.map(e=>`<li><span class="et t-${e.t}">${TY[e.t]||''}</span><input type="time" value="${hm(e.ts)}" data-a="evtime" data-k="${k}" data-id="${esc(e.id)}" aria-label="Uhrzeit ${TY[e.t]||''}"><button class="x" data-a="evdel" data-k="${k}" data-id="${esc(e.id)}" aria-label="Buchung löschen">×</button></li>`).join('')||'<li class="empty">Noch keine Buchungen</li>'}</ul>
+ <div class="add"><select id="nt-${k}" aria-label="Art der Buchung">${Object.entries(TY).map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select><input type="time" id="nz-${k}" value="${sug}" aria-label="Uhrzeit"><button class="btn" data-a="evadd" data-k="${k}">+</button></div>`}
+
+function vHeute(){
+ const k=today(),c=calc(k),sh=shiftOf(k),so=soll(k),d=day(k),h=hol(k),typ=d.typ||'';
+ const cls=typ=='urlaub'||typ=='tzug'?'s-urlaub':typ=='krank'?'s-krank':sh?'s-'+sh:'';
+ const sub=typ?TYP[typ]:sh?SH[sh]+' · '+S[sh].von+'–'+S[sh].bis:(h||'Kein Dienst geplant');
+ const chip=c.open?(c.paused?'Pause seit '+hm(c.pAt):'Da seit '+hm(c.inAt)):c.ev.length?'Weg seit '+hm(c.last):'Noch nicht da';
+ const C=2*Math.PI*92,pct=so?Math.min(1,c.net/so):(c.net>0?1:0),rest=so-c.net;
+ const ws=mondayOf(new Date()),rows=[];
+ for(let i=0;i<7;i++){const x=new Date(ws);x.setDate(ws.getDate()+i);const kk=key(x),cc=calc(kk),s2=soll(kk),sf=shiftOf(kk);if(!s2&&!cc.ev.length&&i>4)continue;
+  rows.push(`<div class="r"><span>${WD[x.getDay()]} ${x.getDate()}.</span><div class="bar"><i style="width:${Math.min(100,s2?cc.net/s2*100:cc.net?100:0)}%;background:var(--${sf=='spaet'?'sp':sf=='frueh'?'fr':'fz'})"></i></div><span>${dur(cc.net)}</span></div>`)}
+ const offen=reqs().filter(x=>mStat(x)=='offen'),u=urlaubJahr(new Date().getFullYear()),ko=konto(),wa=wartet();
+ return `<section class="panel hero dots ${cls}"><div class="top"><div><h1>${fmtD(k)}</h1><div style="font-weight:700">${esc(sub)}</div></div><span class="tag">${chip}</span></div>
+ <div class="dial"><svg viewBox="0 0 220 220" aria-hidden="true"><circle cx="110" cy="110" r="104" fill="#fff" stroke="#141414" stroke-width="5"/><circle cx="110" cy="110" r="92" fill="none" stroke="#141414" stroke-opacity=".12" stroke-width="14"/><circle cx="110" cy="110" r="92" fill="none" stroke="${so&&c.net>so+(+S.tol||0)?'#ff8fd0':'#141414'}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}" transform="rotate(-90 110 110)"/></svg>
+ <div class="c"><small>Arbeitszeit heute</small><span class="big">${dur(c.net)}</span><small>${so?(rest>0?'noch '+dur(rest):'Soll erreicht'+(rest<0?' · '+dur(-rest,1):'')):'kein Soll heute'}</small></div></div>
+ <div class="acts"><button class="btn stamp" data-a="stamp">${c.open?'GEHEN':'KOMMEN'}</button><button class="btn" data-a="pause" ${c.open?'':'disabled'}>${c.paused?'Pause beenden':'Pause starten'}</button></div></section>
+ ${offen.length?`<section class="panel alert"><div><b>${offen.length==1?'1 Mehrarbeit braucht':offen.length+' Mehrarbeiten brauchen'} ein Formular</b><div style="font-size:15px">${offen.map(x=>fmtS(x)+': '+dur(mehrMin(x))).join(' · ')}</div></div><button class="btn" data-a="mehr" data-k="${offen[0]}">Ausfüllen</button></section>`:''}
+ <section class="panel stats"><div><b class="big ${pn(ko)}">${dur(ko,1)}</b><span>Überstunden</span></div><div><b class="big">${dur(wa)}</b><span>Wartet auf OK</span></div><div><b class="big">${u.rest}<small style="font-size:20px"> + ${u.tzrest}</small></b><span>Urlaub + T-Zug</span></div></section>
+ <section class="panel"><h2>Buchungen heute</h2>${evEditor(k)}</section>
+ <section class="panel week"><h2>Diese Woche</h2>${rows.join('')}</section>`}
+
+function reqCard(k){const s=mStat(k),m=day(k).mehr||{},sf=shiftOf(k);
+ const btns=s=='offen'?`<button class="btn p" data-a="mehr" data-k="${k}">Formular ausfüllen</button>`
+  :s=='beantragt'?`<button class="btn g" data-a="gen" data-k="${k}">Genehmigt</button><button class="btn r" data-a="abl" data-k="${k}">Abgelehnt</button><button class="btn" data-a="conf" data-k="${k}">Beleg</button>`
+  :`<button class="btn" data-a="conf" data-k="${k}">Bestätigung ansehen</button><button class="btn" data-a="reset" data-k="${k}">Zurücksetzen</button>`;
+ return `<div class="panel req"><div class="hd"><div><b>${fmtS(k)}</b> · ${sf?SH[sf]:'ohne Schicht'}</div><span class="badge b-${s}">${ST[s]}</span></div>
+ <div><span class="big" style="font-size:30px">+${dur(s=='genehmigt'&&m.gmin!=null?m.gmin:mehrMin(k))}</span> ${m.grund?'· '+esc(m.grund):''}</div><div class="btns">${btns}</div></div>`}
+function vAntraege(){const all=reqs(),grp=s=>all.filter(k=>mStat(k)==s);
+ const sec=(s,t)=>{const l=grp(s);return l.length?`<h2>${t} (${l.length})</h2><div class="list">${l.map(reqCard).join('')}</div>`:''};
+ return `<section><h1 style="margin-bottom:6px">Mehrarbeit</h1><p class="muted" style="margin:0 0 14px">Länger als das Soll gearbeitet? Formular ausfüllen, nach der Genehmigung bestätigen – erst dann landet die Zeit auf dem Konto.</p>
+ <div class="panel stats" style="margin-bottom:18px"><div><b class="big">${grp('offen').length}</b><span>Formular fehlt</span></div><div><b class="big">${grp('beantragt').length}</b><span>Wartet</span></div><div><b class="big pos">${dur(grp('genehmigt').reduce((s,k)=>s+booked(k),0))}</b><span>Genehmigt</span></div></div>
+ <div style="display:grid;gap:18px">${sec('offen','Formular fehlt')}${sec('beantragt','Wartet auf Genehmigung')}${sec('genehmigt','Genehmigt')}${sec('abgelehnt','Abgelehnt')}</div>
+ ${all.length?'':'<div class="panel"><p style="margin:0">Noch keine Mehrarbeit. Sobald du länger als dein Soll arbeitest, erscheint sie hier.</p></div>'}</section>`}
+
+function cellCls(k){const d=day(k),wd=parse(k).getDay();let c=d.typ=='urlaub'?'u':d.typ=='tzug'?'t':d.typ=='krank'?'k':d.typ=='fza'?'z':hol(k)?'h':({frueh:'fr',spaet:'sp'})[shiftOf(k)]||'';if(wd==0||wd==6)c+=' we';if(k==today())c+=' td';if(d.ev&&d.ev.length)c+=' ev';if(['offen','beantragt'].includes(mStat(k)))c+=' mo';if(d.kol)c+=' kl';if(clash(k))c+=' cx';return c}
+function vKal(){const y=calY,u=urlaubJahr(y);let ms='';
+ for(let m=0;m<12;m++){const off=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();let cells='<i></i>'.repeat(off);
+  for(let d=1;d<=n;d++){const k=y+'-'+pad(m+1)+'-'+pad(d);cells+=`<button class="${cellCls(k)}" data-a="day" data-k="${k}" aria-label="${fmtD(k)}${day(k).kol?', '+esc(KN())+' abwesend':''}">${d}</button>`}
+  ms+=`<div class="mon"><h3>${MON[m]}</h3><div class="wk"><i>M</i><i>D</i><i>M</i><i>D</i><i>F</i><i>S</i><i>S</i></div><div class="g">${cells}</div></div>`}
+ return `<section class="panel"><div class="nav2"><button class="x" data-a="yr" data-d="-1" aria-label="Vorjahr">‹</button><h1>${y}</h1><button class="x" data-a="yr" data-d="1" aria-label="Nächstes Jahr">›</button></div>
+ <div class="stats" style="margin:14px 0"><div><b class="big">${u.rest}</b><span>Urlaub übrig von ${+S.urlaub||0}</span></div><div><b class="big">${u.tzrest}</b><span>T-Zug übrig von ${+S.tzug||0}</span></div><div><b class="big">${u.kol}</b><span>${esc(KN())} abwesend</span></div></div>
+ ${u.ov.length?`<div class="panel alert" style="box-shadow:none;margin-bottom:14px"><div><b>${u.ov.length} ${u.ov.length==1?'Tag überschneidet':'Tage überschneiden'} sich mit ${esc(KN())}</b><div style="font-size:15px">${u.ov.map(fmtS).join(' · ')}</div></div></div>`:''}
+ <button class="btn y" style="width:100%" data-a="range">Urlaub / Abwesenheit eintragen</button>
+ <button class="btn" style="width:100%;margin-top:10px" data-a="krange">Urlaub von ${esc(KN())} eintragen</button>
+ <div class="legend"><span><b style="background:var(--fr)"></b>Früh</span><span><b style="background:color-mix(in srgb,var(--sp) 50%,transparent)"></b>Spät</span><span><b style="background:var(--ur)"></b>Urlaub</span><span><b style="background:var(--tz)"></b>T-Zug</span><span><b style="background-image:repeating-linear-gradient(135deg,transparent 0 3px,#141414 3px 5px)"></b>${esc(KN())}</span><span><b style="border-color:var(--kr);border-width:3px"></b>Überschneidung</span><span><b style="background:var(--kr)"></b>Krank</span><span><b style="background:var(--fz)"></b>Freizeitausgl.</span><span><b style="background:var(--ho)"></b>Feiertag</span><span><b style="background:var(--pe);border-radius:50%"></b>Mehrarbeit offen</span></div>
+ <div class="months">${ms}</div></section>`}
+
+function vAus(){const y=aM.getFullYear(),m=aM.getMonth(),n=new Date(y,m+1,0).getDate();let ist=0,so=0,sa=0,rows='';
+ for(let d=1;d<=n;d++){const k=y+'-'+pad(m+1)+'-'+pad(d),c=calc(k),s=soll(k),dd=day(k),sf=shiftOf(k);if(!s&&!c.ev.length&&!dd.typ)continue;
+  const dn=done(k)||(!!dd.typ&&k<=today()),bk=booked(k),st=mStat(k);ist+=c.net+credit(k);so+=s;if(dn)sa+=bk;
+  const art=dd.typ?TYP[dd.typ]:sf?(sf=='frueh'?'Früh':'Spät'):(hol(k)||'–');
+  rows+=`<tr data-a="day" data-k="${k}"><td>${WD[parse(k).getDay()]} ${d}.${m+1}.</td><td>${esc(art)}</td><td class="n">${c.first?hm(c.first):''}</td><td class="n">${c.last?hm(c.last):c.open?'offen':''}</td><td class="n">${c.ev.length?dur(c.pause):''}</td><td class="n">${dur(c.net+credit(k))}</td><td class="n ${dn?pn(bk):''}">${dn?dur(bk,1):''}${st&&st!='genehmigt'?` <span class="badge b-${st}">${st=='abgelehnt'?'abgelehnt':'+'+dur(mehrMin(k))+' wartet'}</span>`:''}</td></tr>`}
+ return `<section class="panel"><div class="nav2"><button class="x" data-a="mo" data-d="-1" aria-label="Voriger Monat">‹</button><h1>${MON[m]} ${y}</h1><button class="x" data-a="mo" data-d="1" aria-label="Nächster Monat">›</button></div>
+ <div class="stats" style="margin:14px 0"><div><b class="big">${dur(ist)}</b><span>Ist</span></div><div><b class="big">${dur(so)}</b><span>Soll</span></div><div><b class="big ${pn(sa)}">${dur(sa,1)}</b><span>Saldo gebucht</span></div></div>
+ <table class="stack"><thead><tr><th>Tag</th><th>Art</th><th class="n">Kommen</th><th class="n">Gehen</th><th class="n">Pause</th><th class="n">Ist</th><th class="n">Saldo</th></tr></thead><tbody>${rows||'<tr><td colspan="7">Keine Einträge</td></tr>'}</tbody></table>
+ <p style="margin-bottom:0"><button class="btn" data-a="csv">Monat als CSV kopieren</button></p><p class="muted" style="margin-bottom:0">Saldo zeigt nur gebuchte Zeit: Mehrarbeit erst nach Genehmigung.</p></section>`}
+
+function vSet(){const o=(v,cur,l)=>`<option value="${v}" ${v==cur?'selected':''}>${l}</option>`;
+ return `<section class="panel"><h1 style="margin-bottom:14px">Optionen</h1><div class="f">
+ <label>Wochenarbeitszeit (Stunden)<input inputmode="decimal" data-s="wochenstd" value="${String(S.wochenstd).replace('.',',')}"></label>
+ <p class="muted" style="margin:-8px 0 0">Soll pro Arbeitstag (Mo–Fr): ${dur((+S.wochenstd||0)/5*60)}</p>
+ <div class="row2"><label>Früh von<input type="time" data-s="frueh.von" value="${S.frueh.von}"></label><label>Früh bis<input type="time" data-s="frueh.bis" value="${S.frueh.bis}"></label></div>
+ <div class="row2"><label>Spät von<input type="time" data-s="spaet.von" value="${S.spaet.von}"></label><label>Spät bis<input type="time" data-s="spaet.bis" value="${S.spaet.bis}"></label></div>
+ <div class="row2"><label>Woche ab<input type="date" data-s="anker" value="${S.anker}"></label><label>hatte ich<select data-s="ankerSchicht">${o('frueh',S.ankerSchicht,'Frühschicht')}${o('spaet',S.ankerSchicht,'Spätschicht')}</select></label></div>
+ <p class="muted" style="margin:-8px 0 0">Danach wechselt die Schicht jede Woche. Einzelne Tage änderst du im Kalender.</p>
+ <div class="row2"><label>Pause (Minuten)<input inputmode="numeric" data-s="pause" value="${S.pause}"></label><label>Mehrarbeit ab (Min.)<input inputmode="numeric" data-s="tol" value="${S.tol}"></label></div>
+ <p class="muted" style="margin:-8px 0 0">Liegt die Mehrarbeit darunter, braucht es kein Formular und es wird nichts gebucht.</p>
+ <label class="chk"><input type="checkbox" data-s="autoPause" ${S.autoPause?'checked':''}>Fehlende Pause automatisch abziehen (ab 6 h, ab 9 h mind. 45 Min.)</label>
+ <label>Bundesland (für Feiertage)<select data-s="bl">${Object.entries(BL).map(([v,l])=>o(v,S.bl,l)).join('')}</select></label>
+ <div class="row2"><label>Urlaubstage / Jahr<input inputmode="numeric" data-s="urlaub" value="${S.urlaub}"></label><label>T-Zug-Tage / Jahr<input inputmode="numeric" data-s="tzug" value="${S.tzug}"></label></div>
+ <div class="row2"><label>Name Schichtkollege<input data-s="kollege" value="${esc(S.kollege)}" maxlength="40"></label><label>Erfassung ab<input type="date" data-s="start" value="${S.start}"></label></div>
+ <label>Überstunden-Übertrag (Stunden)<input inputmode="decimal" data-s="uebertrag" value="${String(S.uebertrag).replace('.',',')}"></label>
+ <div class="panel" style="box-shadow:none"><h2>Daten sichern</h2><p class="muted" style="margin-top:0">Deine Daten liegen nur in diesem Browser. Kopiere ab und zu eine Sicherung (z. B. in eine Notiz).</p>
+ <div class="row2"><button class="btn" data-a="bak">Sicherung kopieren</button><button class="btn" data-a="imp">Sicherung einfügen</button></div>
+ <textarea id="impt" rows="3" placeholder="Sicherung hier einfügen, dann „Sicherung einfügen“ tippen" style="margin-top:10px"></textarea></div>
+ <div class="panel" style="box-shadow:none"><h2>NFC-Tags einrichten</h2><ol><li>NFC-Sticker kaufen (NTAG213 oder NTAG215).</li><li>App „NFC Tools“ → Schreiben → Datensatz hinzufügen → URL.</li><li>Sticker 1 bekommt den Stempel-Link, Sticker 2 den Pausen-Link:</li></ol>
+ <div class="copy"><code>${APP_URL}#stempeln</code><button class="btn" data-a="cp" data-t="${APP_URL}#stempeln">Kopieren</button></div><div class="copy"><code>${APP_URL}#pause</code><button class="btn" data-a="cp" data-t="${APP_URL}#pause">Kopieren</button></div>
+ <p class="muted" style="margin:0">iPhone an den Sticker halten, Mitteilung antippen – es wird sofort gestempelt. Nutze die App vorerst nur in Safari (nicht als Homescreen-App), damit alle Stempel am selben Ort landen.</p></div></div></section>`}
+
+function render(){
+ const ae=document.activeElement;if(ae&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName)&&app.contains(ae))return;
+ app.innerHTML=view=='kalender'?vKal():view=='antraege'?vAntraege():view=='auswertung'?vAus():view=='einstellungen'?vSet():vHeute();
+ document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v==view));
+ const n=reqs().filter(k=>['offen','beantragt'].includes(mStat(k))).length,bd=$('badge');bd.hidden=!n;bd.textContent=n;
+ renderSheet()}
+
+function receipt(k){const s=mStat(k),m=day(k).mehr||{},sf=shiftOf(k),c=calc(k);
+ const word={beantragt:'EINGEREICHT',genehmigt:'GENEHMIGT',abgelehnt:'ABGELEHNT'}[s]||'';
+ return `<div class="receipt"><span class="rstamp rs-${s}">${word}</span>
+ <dl class="kv"><dt>Datum</dt><dd>${fmtS(k)}</dd><dt>Schicht</dt><dd>${sf?SH[sf]+' '+S[sf].von+'–'+S[sf].bis:'–'}</dd><dt>Gearbeitet</dt><dd>${c.first?hm(c.first):''}–${c.last?hm(c.last):''} Uhr (${dur(c.net)} netto)</dd>
+ <dt>Mehrarbeit</dt><dd><b>${dur(m.min??mehrMin(k))}</b> beantragt</dd><dt>Grund</dt><dd>${esc(m.grund)}${m.text?': '+esc(m.text):''}</dd><dt>Angeordnet von</dt><dd>${esc(m.von)||'–'}</dd><dt>Eingereicht</dt><dd>${m.am?fmtTs(m.am):'–'}</dd>
+ ${s=='genehmigt'?`<dt>Genehmigt</dt><dd><b>${dur(m.gmin)}</b> von ${esc(m.gvon)}, am ${m.gdat?fmtS(m.gdat):''}</dd><dt>Gebucht</dt><dd class="pos"><b>${dur(booked(k),1)} aufs Überstundenkonto</b></dd>`:''}
+ ${s=='abgelehnt'?`<dt>Abgelehnt</dt><dd>von ${esc(m.gvon)||'–'}, am ${m.gdat?fmtS(m.gdat):''} – nicht gebucht</dd>`:''}
+ ${s=='beantragt'?`<dt>Status</dt><dd>Wartet auf Genehmigung – noch nicht gebucht</dd>`:''}</dl></div>`}
+function receiptText(k){const m=day(k).mehr||{},s=mStat(k);return ['Mehrarbeit '+fmtS(k),'Status: '+ST[s],'Beantragt: '+dur(m.min??mehrMin(k)),'Grund: '+(m.grund||'')+(m.text?' – '+m.text:''),'Angeordnet von: '+(m.von||'–'),'Eingereicht: '+(m.am?fmtTs(m.am):'–'),s=='genehmigt'?'Genehmigt: '+dur(m.gmin)+' von '+m.gvon+' am '+fmtS(m.gdat):'',s=='abgelehnt'?'Abgelehnt von '+(m.gvon||'–'):''].filter(Boolean).join('\n')}
+
+function renderSheet(force){const ov=$('ov'),sh=$('sheet');if(!sheetMode){ov.classList.remove('on');return}
+ const ae=document.activeElement;if(!force&&ae&&sh.contains(ae)&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName))return;
+ ov.classList.add('on');const k=sel,X=`<button class="x" data-a="close" aria-label="Schließen">×</button>`;
+ if(sheetMode=='range'||sheetMode=='krange'){const kk=sheetMode=='krange';sh.innerHTML=`<div class="hd"><h2>${kk?'Urlaub '+esc(KN()):'Abwesenheit eintragen'}</h2>${X}</div><div class="f" data-who="${kk?'kol':'me'}"><div class="row2"><label>Von<input type="date" id="rv" value="${today()}"></label><label>Bis<input type="date" id="rb" value="${today()}"></label></div><label>Art<select id="rt">${(kk?['urlaub','tzug']:['urlaub','tzug','krank','fza']).map(v=>`<option value="${v}">${TYP[v]}</option>`).join('')}<option value="del">Eintrag entfernen</option></select></label><p class="muted" style="margin:0">Wochenenden und Feiertage werden übersprungen.</p><button class="btn y" data-a="rapply">Übernehmen</button></div>`;return}
+ if(sheetMode=='mehr'){const mm=mehrMin(k),m=day(k).mehr||{};
+  sh.innerHTML=`<div class="hd"><h2>Mehrarbeit beantragen</h2>${X}</div><p style="margin-top:0">${fmtS(k)}: Du hast <b>${dur(mm)}</b> länger als dein Soll gearbeitet.</p>
+  <div class="f"><label>Beantragte Mehrarbeit (Std:Min)<input type="time" id="mm" value="${toHM(m.min??mm)}"></label>
+  <label>Grund<select id="mg">${GR.map(g=>`<option ${g==m.grund?'selected':''}>${g}</option>`).join('')}</select></label>
+  <label>Details (optional)<textarea id="mt" rows="2" maxlength="300">${esc(m.text||'')}</textarea></label>
+  <label>Angeordnet von<input id="mv" value="${esc(m.von||S.chef||'')}" placeholder="z. B. Schichtleiter Name" maxlength="80"></label>
+  <label class="chk"><input type="checkbox" id="mc">Ich bestätige, dass die Angaben stimmen und das Formular eingereicht ist.</label>
+  <button class="btn p" data-a="msub" data-k="${k}">Antrag einreichen</button></div>`;return}
+ if(sheetMode=='gen'||sheetMode=='abl'){const m=day(k).mehr||{},g=sheetMode=='gen';
+  sh.innerHTML=`<div class="hd"><h2>${g?'Genehmigung bestätigen':'Ablehnung bestätigen'}</h2>${X}</div><p style="margin-top:0">${fmtS(k)} · beantragt ${dur(m.min??mehrMin(k))}</p>
+  <div class="f">${g?`<label>Genehmigte Zeit (Std:Min)<input type="time" id="gm" value="${toHM(Math.min(m.min??mehrMin(k),mehrMin(k)))}"></label>`:''}
+  <label>${g?'Genehmigt':'Abgelehnt'} von<input id="gv" value="${esc(m.von||S.chef||'')}" maxlength="80"></label>
+  <label>Datum<input type="date" id="gd" value="${today()}"></label>
+  <label class="chk"><input type="checkbox" id="gc">${g?'Die Mehrarbeit wurde genehmigt und darf gebucht werden.':'Die Mehrarbeit wurde abgelehnt.'}</label>
+  <button class="btn ${g?'g':'r'}" data-a="${g?'gsub':'asub'}" data-k="${k}">${g?'Genehmigung bestätigen':'Ablehnung bestätigen'}</button></div>`;return}
+ if(sheetMode=='conf'){sh.innerHTML=`<div class="hd"><h2>Bestätigung</h2>${X}</div>${receipt(k)}<div class="row2" style="margin-top:16px"><button class="btn" data-a="cp" data-t="${esc(receiptText(k))}">Beleg kopieren</button><button class="btn y" data-a="close">Fertig</button></div>`;return}
+ const d=day(k),c=calc(k),s=soll(k),h=hol(k),au=autoShift(k),st=mStat(k);
+ sh.innerHTML=`<div class="hd"><h2>${fmtD(k)} ${k.slice(0,4)}</h2>${X}</div>
+ ${h?`<p class="muted" style="margin-top:0">Feiertag: ${esc(h)}</p>`:''}
+ <div class="f"><label>Schicht<select data-a="schicht" data-k="${k}"><option value="">Automatisch (${au?SH[au]:'frei'})</option><option value="frueh" ${d.schicht=='frueh'?'selected':''}>Frühschicht</option><option value="spaet" ${d.schicht=='spaet'?'selected':''}>Spätschicht</option><option value="frei" ${d.schicht=='frei'?'selected':''}>Frei (kein Soll)</option></select></label>
+ <div class="seg">${Object.entries(TYP).map(([v,l])=>`<button class="btn ${(d.typ||'')==v?'on':''}" data-a="typ" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>
+ <label>${esc(KN())}<select data-a="kol" data-k="${k}"><option value="">im Dienst</option><option value="urlaub" ${d.kol=='urlaub'?'selected':''}>Urlaub</option><option value="tzug" ${d.kol=='tzug'?'selected':''}>T-Zug</option></select></label>
+ ${clash(k)?`<p class="neg" style="margin:0"><b>Überschneidung:</b> ${esc(KN())} ist an diesem Tag auch abwesend.</p>`:''}
+ <div class="panel stats" style="box-shadow:none"><div><b class="big">${dur(c.net+credit(k))}</b><span>Ist</span></div><div><b class="big">${dur(s)}</b><span>Soll</span></div><div><b class="big ${pn(booked(k))}">${dur(booked(k),1)}</b><span>gebucht</span></div></div>
+ ${st?`<div class="panel req" style="box-shadow:none"><div class="hd"><b>Mehrarbeit +${dur(mehrMin(k))}</b><span class="badge b-${st}">${ST[st]}</span></div><div class="btns">${st=='offen'?`<button class="btn p" data-a="mehr" data-k="${k}">Formular ausfüllen</button>`:st=='beantragt'?`<button class="btn g" data-a="gen" data-k="${k}">Genehmigt</button><button class="btn r" data-a="abl" data-k="${k}">Abgelehnt</button>`:`<button class="btn" data-a="conf" data-k="${k}">Bestätigung</button>`}</div></div>`:''}
+ ${c.open&&k<today()?'<p class="neg" style="margin:0"><b>Ausstempeln fehlt</b> – bitte „Gehen“ nachtragen.</p>':''}
+ <div>${evEditor(k)}</div>
+ <label>Notiz<textarea rows="2" data-a="notiz" data-k="${k}">${esc(d.notiz||'')}</textarea></label></div>`}
+
+/* Ereignisse */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,k=b.dataset.k;
+ if(a=='stamp')stamp('stempeln');else if(a=='pause')stamp('pause');
+ else if(['day','mehr','gen','abl','conf'].includes(a))openSheet(a,k);
+ else if(a=='close')closeSheet();
+ else if(a=='range')openSheet('range');
+ else if(a=='krange')openSheet('krange');
+ else if(a=='yr'){calY+=+b.dataset.d;render()}
+ else if(a=='mo'){aM=new Date(aM.getFullYear(),aM.getMonth()+(+b.dataset.d),1);render()}
+ else if(a=='typ'){if(b.dataset.v=='tzug'&&day(k).typ!=='tzug'&&urlaubJahr(+k.slice(0,4)).tzrest<=0){toast('Keine T-Zug-Tage mehr übrig');return}mutDay(k,d=>{if(b.dataset.v)d.typ=b.dataset.v;else delete d.typ});if(clash(k))toast('Achtung: '+KN()+' ist an dem Tag auch weg')}
+ else if(a=='evdel'){const prev=structuredClone(day(k));mutDay(k,d=>{d.ev=(d.ev||[]).filter(x=>x.id!==b.dataset.id)});toast('Buchung gelöscht',()=>mutDay(k,d=>{d.ev=prev.ev||[]}))}
+ else if(a=='evadd'){const t=$('nt-'+k).value,z=$('nz-'+k).value;if(!z){toast('Bitte Uhrzeit wählen');return}mutDay(k,d=>{d.ev=(d.ev||[]).concat({id:uid(),t,ts:tsOf(k,z)})})}
+ else if(a=='msub'){const mn=fromHM($('mm').value);if(!(mn>0)){toast('Bitte Mehrarbeit angeben');return}if(!$('mc').checked){toast('Bitte Angaben bestätigen');return}
+  const von=$('mv').value.trim();if(von&&von!==S.chef){S.chef=von;saveSettings()}
+  mutDay(k,d=>{d.mehr={status:'beantragt',min:mn,grund:$('mg').value,text:$('mt').value.trim().slice(0,300),von:von.slice(0,80),am:Date.now()}});
+  boom('EINGEREICHT!','#ffd23f');openSheet('conf',k)}
+ else if(a=='gsub'||a=='asub'){if(!$('gc').checked){toast('Bitte bestätigen');return}const g=a=='gsub',gm=g?fromHM($('gm').value):0;if(g&&!(gm>=0)){toast('Bitte genehmigte Zeit angeben');return}
+  mutDay(k,d=>{d.mehr=Object.assign({},d.mehr,{status:g?'genehmigt':'abgelehnt',gmin:g?gm:0,gvon:$('gv').value.trim().slice(0,80),gdat:$('gd').value||today()})});
+  boom(g?'GENEHMIGT!':'ABGELEHNT',g?'#3ecf6e':'#ff5a5f');openSheet('conf',k)}
+ else if(a=='reset'){const prev=structuredClone(day(k).mehr);mutDay(k,d=>{d.mehr=Object.assign({},d.mehr,{status:'beantragt'});delete d.mehr.gmin;delete d.mehr.gvon;delete d.mehr.gdat});toast('Zurück auf „wartet“',()=>mutDay(k,d=>{d.mehr=prev}))}
+ else if(a=='rapply'){const v=$('rv').value,bi=$('rb').value,t=$('rt').value,kol=sheetMode=='krange';if(!v||!bi||bi<v){toast('Zeitraum prüfen');return}
+  const ks=days(v,bi).filter(kk=>t=='del'||(kol?absent(kk):soll(kk)>0));if(ks.length>400){toast('Zeitraum zu lang');return}
+  if(!kol&&t=='tzug'){const u=urlaubJahr(+v.slice(0,4)),neu=ks.filter(kk=>day(kk).typ!=='tzug').length;if(neu>u.tzrest){toast('Nur noch '+Math.max(0,u.tzrest)+' T-Zug-Tage übrig');return}}
+  mutDays(ks,d=>{if(kol){if(t=='del')delete d.kol;else d.kol=t}else{if(t=='del')delete d.typ;else d.typ=t}});
+  sheetMode=null;renderSheet();const ov=ks.filter(clash).length;toast(t=='del'?ks.length+' Tage entfernt':ov?'Achtung: '+ov+(ov==1?' Tag überschneidet':' Tage überschneiden')+' sich mit '+(kol?'deinem Urlaub':KN()):ks.length+' Tage eingetragen'+(kol?' für '+KN():''))}
+ else if(a=='bak'){navigator.clipboard.writeText(localStorage.getItem(LS)||'{}').then(()=>toast('Sicherung kopiert')).catch(()=>{$('impt').value=localStorage.getItem(LS)||'{}';toast('Text unten markieren und kopieren')})}
+ else if(a=='imp'){const t=$('impt').value.trim();let o;try{o=JSON.parse(t)}catch(e){toast('Das ist keine gültige Sicherung');return}if(!o||typeof o!='object'||!Object.keys(o).every(k=>k=='settings'||/^m-\d{4}-\d{2}$/.test(k))){toast('Das ist keine gültige Sicherung');return}localStorage.setItem(LS,JSON.stringify(o));loadAll();$('impt').value='';render();toast('Sicherung eingespielt')}
+ else if(a=='csv'||a=='cp'){const txt=a=='cp'?b.dataset.t:csv();navigator.clipboard.writeText(txt).then(()=>toast('Kopiert')).catch(()=>toast('Kopieren nicht möglich'))}});
+document.addEventListener('change',e=>{const el=e.target,a=el.dataset.a,k=el.dataset.k;
+ if(a=='evtime'&&el.value)mutDay(k,d=>{const x=(d.ev||[]).find(v=>v.id===el.dataset.id);if(x)x.ts=tsOf(k,el.value)});
+ else if(a=='kol'){mutDay(k,d=>{if(el.value)d.kol=el.value;else delete d.kol});if(clash(k))toast('Achtung: Überschneidung mit deinem Urlaub')}
+ else if(a=='schicht')mutDay(k,d=>{if(el.value)d.schicht=el.value;else delete d.schicht});
+ else if(a=='notiz')mutDay(k,d=>{if(el.value.trim())d.notiz=el.value.slice(0,500);else delete d.notiz});
+ else if(el.dataset.s){const p=el.dataset.s.split('.');let v=el.type=='checkbox'?el.checked:el.value;
+  if(['wochenstd','uebertrag','pause','urlaub','tol','tzug'].includes(p[0])){v=parseFloat(String(v).replace(',','.'));if(isNaN(v))return}
+  if(p[0]=='kollege')v=String(v).trim().slice(0,40);
+  if(p[0]=='anker'){if(!v)return;v=key(mondayOf(parse(v)))}
+  if(p.length==2)S[p[0]][p[1]]=v;else S[p[0]]=v;saveSettings();el.blur();render()}});
+$('ov').addEventListener('click',e=>{if(e.target.id=='ov')closeSheet()});
+$('tundo').addEventListener('click',()=>{if(undoFn)undoFn();undoFn=null;$('toast').classList.remove('on')});
+
+function csv(){const y=aM.getFullYear(),m=aM.getMonth(),n=new Date(y,m+1,0).getDate(),L=['Datum;Schicht;Art;Kommen;Gehen;Pause;Ist;Soll;Saldo gebucht;Mehrarbeit;Status;'+KN()+';Notiz'];
+ for(let d=1;d<=n;d++){const k=y+'-'+pad(m+1)+'-'+pad(d),c=calc(k),s=soll(k),dd=day(k),sf=shiftOf(k),st=mStat(k);if(!s&&!c.ev.length&&!dd.typ&&!dd.kol)continue;
+  L.push([pad(d)+'.'+pad(m+1)+'.'+y,sf?SH[sf]:'',dd.typ?TYP[dd.typ]:(hol(k)||'Arbeit'),c.first?hm(c.first):'',c.last?hm(c.last):'',dur(c.pause),dur(c.net+credit(k)),dur(s),dur(booked(k),1),st?dur(mehrMin(k)):'',st?ST[st]:'',dd.kol?TYP[dd.kol]:'',(dd.notiz||'').replace(/[;\n]/g,' ')].join(';'))}
+ return L.join('\n')}
+
+/* Routing über #name */
+const VIEWS=['heute','kalender','antraege','auswertung','einstellungen'];
+function route(){const h=location.hash.slice(1);
+ if(h=='stempeln'||h=='pause'){pending=h;view='heute';location.hash='heute';runPending();return}
+ view=VIEWS.includes(h)?h:'heute';sheetMode=null;render();scrollTo(0,0)}
+window.addEventListener('hashchange',route);
+
+/* Daten laden (lokal im Browser) */
+loadAll();ready=true;
+try{localStorage.setItem(LS+'-t','1')}catch(e){note('Speichern nicht möglich – privater Modus? Bitte normal in Safari öffnen.')}
+window.addEventListener('storage',e=>{if(e.key===LS){loadAll();render()}});
+route();
+setInterval(()=>{if(view=='heute'&&!sheetMode)render()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+}
+</script></body></html>
