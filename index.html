@@ -2,6 +2,7 @@
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Stempeluhr</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Stempeluhr">
 <meta name="theme-color" content="#ffd23f"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -13,7 +14,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#15151c);--paper:light-dark(#fff,#22222c);--soft:light-dark(#f3f3f0,#2c2c38);--ink:light-dark(#141414,#f4f4f4);--mut:light-dark(#55565e,#a9abb8);--ol:light-dark(#141414,#e9e9ee);--sh:light-dark(#141414,#000);
 --fr:#ffd23f;--sp:#5b6cff;--ur:#2ec4b6;--kr:#ff5a5f;--pe:#ff8fd0;--ok:#3ecf6e;--fz:#9aa3b5;--tz:#ff9f43;--ho:light-dark(#d9d9de,#454555)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Comic Neue","Comic Sans MS",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 main{max-width:640px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 14px 0;display:grid;gap:18px}
 h1,h2,h3,.big{font-family:Bangers,Impact,sans-serif;font-weight:400;letter-spacing:.03em;line-height:1.05;margin:0}
@@ -134,13 +135,16 @@ nav.tabs em{position:absolute;top:0;right:18%;background:var(--pe);color:#141414
 <a href="#auswertung" data-v="auswertung"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Auswertung</a>
 <a href="#einstellungen" data-v="einstellungen"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Optionen</a>
 </nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Rückgängig</button></div>
 <div class="burst" id="burst"></div>
 <script>
 {
 const APP_URL='https://hornsn.github.io/Stempeluhr/';
-const LS='stempeluhr-v1';
+const LS='stempeluhr-v1',DIRTY=LS+'-dirty';
+const SB_URL='https://smndackkryldaiapzsbv.supabase.co',SB_KEY='sb_publishable_Hh_hg1jByh4RH-70VBGq_Q_p8ny0Ugz';
+let sb=null,user=null,needLogin=false;
 const DEF={wochenstd:37.5,frueh:{von:'06:00',bis:'14:00'},spaet:{von:'14:00',bis:'22:00'},pause:30,anker:'2026-11-30',ankerSchicht:'frueh',bl:'',urlaub:30,tzug:8,kollege:'Kollege',uebertrag:0,start:'2026-12-01',autoPause:true,tol:1,chef:''};
 const SH={frueh:'Frühschicht',spaet:'Spätschicht'};
 const TY={in:'Kommen',out:'Gehen',ps:'Pause Start',pe:'Pause Ende'};
@@ -224,8 +228,25 @@ function urlaubJahr(y){let gen=0,gep=0,tz=0,kol=0,ov=[];const t=today();for(cons
 
 /* Speichern */
 const q={};
-function save(id,data){try{const st=JSON.parse(localStorage.getItem(LS)||'{}');st[id]=data;localStorage.setItem(LS,JSON.stringify(st))}catch(e){toast('Speichern fehlgeschlagen')}}
-function loadAll(){let st={};try{st=JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){}const nm={};for(const[id,v]of Object.entries(st)){if(id=='settings'){S=Object.assign(structuredClone(DEF),v);S.frueh=Object.assign({},DEF.frueh,S.frueh);S.spaet=Object.assign({},DEF.spaet,S.spaet)}else if(id.startsWith('m-'))nm[id]=v.d||{}}M=nm}
+const cache=()=>{try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return{}}};
+const setCache=st=>{try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){toast('Speichern fehlgeschlagen')}};
+const dirty=()=>{try{return JSON.parse(localStorage.getItem(DIRTY)||'[]')}catch(e){return[]}};
+const setDirty=a=>{try{localStorage.setItem(DIRTY,JSON.stringify([...new Set(a)]))}catch(e){}};
+function save(id,data){const st=cache();st[id]=data;setCache(st);setDirty(dirty().concat(id));flush()}
+let flushing=null;
+function flush(){if(!sb||!user)return Promise.resolve();if(flushing)return flushing.then(()=>flush());
+ flushing=(async()=>{const ids=dirty();if(!ids.length)return;const st=cache(),sent={};
+  const rows=ids.filter(i=>st[i]).map(id=>{sent[id]=JSON.stringify(st[id]);return{user_id:user.id,id,data:st[id],updated_at:new Date().toISOString()}});
+  try{if(rows.length){const{error}=await sb.from('daten').upsert(rows,{onConflict:'user_id,id'});if(error)throw error}
+   const now=cache();setDirty(dirty().filter(i=>now[i]&&(!ids.includes(i)||JSON.stringify(now[i])!==sent[i])));setSync(true)}
+  catch(e){setSync(false)}})().finally(()=>{flushing=null});return flushing}
+async function sync(){if(!sb||!user)return;await flush();
+ try{const{data,error}=await sb.from('daten').select('id,data');if(error)throw error;
+  if(!data.length&&Object.keys(cache()).length){setDirty(Object.keys(cache()));await flush()}
+  else{const st={};for(const r of data)st[r.id]=r.data;const loc=cache();for(const i of dirty())if(loc[i])st[i]=loc[i];setCache(st)}
+  setSync(true);loadAll();render()}catch(e){setSync(false)}}
+function setSync(ok){note(ok?'':'Offline – Stempel bleiben auf dem Handy und werden später übertragen.')}
+function loadAll(){const st=cache(),nm={};S=structuredClone(DEF);for(const[id,v]of Object.entries(st)){if(id=='settings'){S=Object.assign(structuredClone(DEF),v);S.frueh=Object.assign({},DEF.frueh,S.frueh);S.spaet=Object.assign({},DEF.spaet,S.spaet)}else if(id.startsWith('m-'))nm[id]=v.d||{}}M=nm}
 function mutDays(keys,fn){const touched=new Set();for(const k of keys){const mk=mkey(k);const m=M[mk]=structuredClone(M[mk]||{});const d=m[k]||{};fn(d,k);if(!(d.ev&&d.ev.length)&&!d.typ&&!d.schicht&&!d.notiz&&!d.mehr&&!d.kol)delete m[k];else m[k]=d;touched.add(mk)}for(const mk of touched)save(mk,{d:M[mk]});render()}
 const mutDay=(k,fn)=>mutDays([k],fn);
 function saveSettings(){clearTimeout(saveT);saveT=setTimeout(()=>save('settings',structuredClone(S)),500)}
@@ -326,15 +347,27 @@ function vSet(){const o=(v,cur,l)=>`<option value="${v}" ${v==cur?'selected':''}
  <div class="row2"><label>Urlaubstage / Jahr<input inputmode="numeric" data-s="urlaub" value="${S.urlaub}"></label><label>T-Zug-Tage / Jahr<input inputmode="numeric" data-s="tzug" value="${S.tzug}"></label></div>
  <div class="row2"><label>Name Schichtkollege<input data-s="kollege" value="${esc(S.kollege)}" maxlength="40"></label><label>Erfassung ab<input type="date" data-s="start" value="${S.start}"></label></div>
  <label>Überstunden-Übertrag (Stunden)<input inputmode="decimal" data-s="uebertrag" value="${String(S.uebertrag).replace('.',',')}"></label>
- <div class="panel" style="box-shadow:none"><h2>Daten sichern</h2><p class="muted" style="margin-top:0">Deine Daten liegen nur in diesem Browser. Kopiere ab und zu eine Sicherung (z. B. in eine Notiz).</p>
+ <div class="panel" style="box-shadow:none"><h2>Daten sichern</h2><p class="muted" style="margin-top:0">Angemeldet als <b>${esc(user&&user.email||'–')}</b>. Deine Daten liegen auf deinem Supabase-Server. Eine zusätzliche Sicherung kannst du hier kopieren.</p>
  <div class="row2"><button class="btn" data-a="bak">Sicherung kopieren</button><button class="btn" data-a="imp">Sicherung einfügen</button></div>
+ <button class="btn" style="width:100%;margin-top:10px" data-a="logout">Abmelden</button>
  <textarea id="impt" rows="3" placeholder="Sicherung hier einfügen, dann „Sicherung einfügen“ tippen" style="margin-top:10px"></textarea></div>
  <div class="panel" style="box-shadow:none"><h2>NFC-Tags einrichten</h2><ol><li>NFC-Sticker kaufen (NTAG213 oder NTAG215).</li><li>App „NFC Tools“ → Schreiben → Datensatz hinzufügen → URL.</li><li>Sticker 1 bekommt den Stempel-Link, Sticker 2 den Pausen-Link:</li></ol>
  <div class="copy"><code>${APP_URL}#stempeln</code><button class="btn" data-a="cp" data-t="${APP_URL}#stempeln">Kopieren</button></div><div class="copy"><code>${APP_URL}#pause</code><button class="btn" data-a="cp" data-t="${APP_URL}#pause">Kopieren</button></div>
- <p class="muted" style="margin:0">iPhone an den Sticker halten, Mitteilung antippen – es wird sofort gestempelt. Nutze die App vorerst nur in Safari (nicht als Homescreen-App), damit alle Stempel am selben Ort landen.</p></div></div></section>`}
+ <p class="muted" style="margin:0">iPhone an den Sticker halten, Mitteilung antippen – es wird sofort gestempelt. Funktioniert in Safari und als Homescreen-App – überall mit demselben Konto anmelden.</p></div></div></section>`}
 
+function vLogin(){return `<section class="panel hero dots s-frueh" style="margin-top:20px"><h1 style="font-size:44px">Stempeluhr</h1><p style="font-weight:700;margin:4px 0 16px">Melde dich an, damit deine Zeiten sicher gespeichert werden.</p>
+ <form class="f" id="lf" style="color:#141414"><label>E-Mail<input id="le" type="email" autocomplete="username" required></label><label>Passwort<input id="lp" type="password" autocomplete="current-password" minlength="6" required></label>
+ <p id="lerr" style="margin:0;font-weight:700"></p><button class="btn stamp" style="font-size:26px" type="submit">ANMELDEN</button><button class="btn" type="button" data-a="signup" style="background:#fff;color:#141414;border-color:#141414">Neues Konto erstellen</button></form></section>`}
+async function doLogin(up){const e=$('le').value.trim(),p=$('lp').value,er=$('lerr');if(!e||p.length<6){er.textContent='E-Mail und Passwort (mind. 6 Zeichen) eingeben.';return}er.textContent='Einen Moment …';
+ try{const r=up?await sb.auth.signUp({email:e,password:p}):await sb.auth.signInWithPassword({email:e,password:p});if(r.error)throw r.error;
+  if(!r.data.session){er.textContent='Konto erstellt – bitte die Bestätigungs-E-Mail öffnen und dann anmelden.';return}
+  user=r.data.session.user;document.activeElement&&document.activeElement.blur();afterLogin()}
+ catch(x){const m=String(x&&x.message||'');er.textContent=/Invalid login/i.test(m)?'E-Mail oder Passwort falsch.':/already registered/i.test(m)?'Dieses Konto gibt es schon – bitte anmelden.':/signups not allowed|disabled/i.test(m)?'Neue Konten sind gesperrt.':'Fehler: '+m}}
+document.addEventListener('submit',e=>{if(e.target.id=='lf'){e.preventDefault();doLogin(false)}});
 function render(){
  const ae=document.activeElement;if(ae&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName)&&app.contains(ae))return;
+ $('tabs').hidden=needLogin;
+ if(needLogin){app.innerHTML=vLogin();return}
  app.innerHTML=view=='kalender'?vKal():view=='antraege'?vAntraege():view=='auswertung'?vAus():view=='einstellungen'?vSet():vHeute();
  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v==view));
  const n=reqs().filter(k=>['offen','beantragt'].includes(mStat(k))).length,bd=$('badge');bd.hidden=!n;bd.textContent=n;
@@ -408,6 +441,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   if(!kol&&t=='tzug'){const u=urlaubJahr(+v.slice(0,4)),neu=ks.filter(kk=>day(kk).typ!=='tzug').length;if(neu>u.tzrest){toast('Nur noch '+Math.max(0,u.tzrest)+' T-Zug-Tage übrig');return}}
   mutDays(ks,d=>{if(kol){if(t=='del')delete d.kol;else d.kol=t}else{if(t=='del')delete d.typ;else d.typ=t}});
   sheetMode=null;renderSheet();const ov=ks.filter(clash).length;toast(t=='del'?ks.length+' Tage entfernt':ov?'Achtung: '+ov+(ov==1?' Tag überschneidet':' Tage überschneiden')+' sich mit '+(kol?'deinem Urlaub':KN()):ks.length+' Tage eingetragen'+(kol?' für '+KN():''))}
+ else if(a=='signup')doLogin(true);
+ else if(a=='logout'){if(dirty().length&&!b.dataset.ok){b.dataset.ok=1;b.textContent='Nicht übertragene Daten gehen verloren – nochmal tippen';return}sb.auth.signOut().finally(()=>{localStorage.removeItem(LS);localStorage.removeItem(DIRTY);loadAll();needLogin=true;render()})}
  else if(a=='bak'){navigator.clipboard.writeText(localStorage.getItem(LS)||'{}').then(()=>toast('Sicherung kopiert')).catch(()=>{$('impt').value=localStorage.getItem(LS)||'{}';toast('Text unten markieren und kopieren')})}
  else if(a=='imp'){const t=$('impt').value.trim();let o;try{o=JSON.parse(t)}catch(e){toast('Das ist keine gültige Sicherung');return}if(!o||typeof o!='object'||!Object.keys(o).every(k=>k=='settings'||/^m-\d{4}-\d{2}$/.test(k))){toast('Das ist keine gültige Sicherung');return}localStorage.setItem(LS,JSON.stringify(o));loadAll();$('impt').value='';render();toast('Sicherung eingespielt')}
  else if(a=='csv'||a=='cp'){const txt=a=='cp'?b.dataset.t:csv();navigator.clipboard.writeText(txt).then(()=>toast('Kopiert')).catch(()=>toast('Kopieren nicht möglich'))}});
@@ -436,12 +471,19 @@ function route(){const h=location.hash.slice(1);
  view=VIEWS.includes(h)?h:'heute';sheetMode=null;render();scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 
-/* Daten laden (lokal im Browser) */
-loadAll();ready=true;
-try{localStorage.setItem(LS+'-t','1')}catch(e){note('Speichern nicht möglich – privater Modus? Bitte normal in Safari öffnen.')}
-window.addEventListener('storage',e=>{if(e.key===LS){loadAll();render()}});
+/* Daten: sofort aus dem Handy-Speicher, dann mit Supabase abgleichen */
+loadAll();
+async function afterLogin(){needLogin=false;render();await Promise.race([sync(),new Promise(r=>setTimeout(r,6000))]);ready=true;runPending()}
+(async()=>{
+ if(!window.supabase){note('Server nicht erreichbar – Stempel werden nur auf dem Handy gespeichert.');ready=true;runPending();return}
+ sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+ try{const{data}=await sb.auth.getSession();user=data&&data.session?data.session.user:null}catch(e){}
+ sb.auth.onAuthStateChange((ev,ses)=>{user=ses?ses.user:null;if(ev=='SIGNED_OUT'){needLogin=true;render()}});
+ if(!user){needLogin=true;render();return}
+ afterLogin()})();
+window.addEventListener('online',()=>sync());
 route();
 setInterval(()=>{if(view=='heute'&&!sheetMode)render()},30000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();if(user)sync()}});
 }
 </script></body></html>
